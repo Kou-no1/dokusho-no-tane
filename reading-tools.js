@@ -57,6 +57,7 @@ function setup(form){
  const ui=document.createElement('div');ui.className='isbn-tools full';
  ui.innerHTML='<div class="isbn-title">バーコードで本をさがす</div><p>本の裏の「978」または「979」から始まる上段のバーコードを読み取ろう。</p><div class="isbn-buttons"><button type="button" class="primary" data-isbn-camera>カメラで読み取る</button><button type="button" class="secondary" data-isbn-search>ISBNで検索</button><button type="button" class="secondary" data-isbn-stop hidden>カメラを閉じる</button></div><div id="isbnReader" class="isbn-reader" hidden></div><div class="isbn-status" role="status" aria-live="polite"></div><small>検索時はISBNのみ書誌サービスに送信します。カメラ映像は端末内で処理します。</small>';
  form.querySelector('.fields').insertBefore(ui,form.elements.title.closest('label'));
+ const isbnLabel=input.closest('label');ui.insertBefore(isbnLabel,ui.querySelector('.isbn-buttons'));isbnLabel.firstChild.textContent='ISBN番号（手入力もできます）';input.placeholder='978… または 10桁のISBN';
  const camera=ui.querySelector('[data-isbn-camera]'),search=ui.querySelector('[data-isbn-search]'),stop=ui.querySelector('[data-isbn-stop]'),reader=byId('isbnReader'),status=ui.querySelector('.isbn-status');
  let query=null;
  const active=()=>form.isConnected&&byId('overlay')?.classList.contains('open');
