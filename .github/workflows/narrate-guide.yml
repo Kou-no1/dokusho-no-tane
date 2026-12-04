@@ -1,0 +1,41 @@
+name: Generate VOICEVOX guide audio
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/narrate-guide.yml']
+permissions:
+  contents: write
+concurrency:
+  group: voicevox-reading-guide
+  cancel-in-progress: true
+jobs:
+  narrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start official VOICEVOX CPU engine
+        run: |
+          docker run --rm -d --name voicevox -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest
+          for i in $(seq 1 120); do
+            if curl -fsS http://127.0.0.1:50021/speakers >/dev/null; then exit 0; fi
+            sleep 5
+          done
+          docker logs voicevox
+          exit 1
+      - name: Generate and validate audio track
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python3 tools/narrate_guide.py
+          base64 --decode assets/guide-voice.mp4.b64 > /tmp/guide-voice.mp4
+          test "$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_type -of csv=p=0 /tmp/guide-voice.mp4)" = audio
+      - name: Commit generated audio only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/guide-voice.mp4.b64 assets/guide-voice-credit.txt
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Add VOICEVOX narrated reading guide MP4"
+          git pull --rebase origin main
+          git push origin HEAD:main
